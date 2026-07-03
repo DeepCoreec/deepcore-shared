@@ -22,6 +22,7 @@ class DataTable(ctk.CTkFrame):
         self._on_dbl = on_row_double_click
         self._row_height = row_height
         self._rows: list[dict] = []
+        self._all_rows: list[dict] = []
         self._row_widgets: list[ctk.CTkFrame] = []
         self._selected_idx: int | None = None
 
@@ -64,20 +65,23 @@ class DataTable(ctk.CTkFrame):
 
     def load(self, rows: list[dict]):
         """Carga o recarga filas. rows es lista de dicts."""
-        self._rows = rows
+        self._rows = list(rows)
+        self._all_rows = list(rows)
         self._selected_idx = None
-        # Limpiar widgets anteriores
+        self._render()
+
+    def _render(self):
         for w in self._row_widgets:
             w.destroy()
         self._row_widgets.clear()
 
-        if not rows:
+        if not self._rows:
             self._empty_lbl.pack(pady=40)
             return
 
         self._empty_lbl.pack_forget()
 
-        for idx, row in enumerate(rows):
+        for idx, row in enumerate(self._rows):
             self._add_row(idx, row)
 
     def _add_row(self, idx: int, row: dict):
@@ -139,9 +143,10 @@ class DataTable(ctk.CTkFrame):
     def filter(self, text: str):
         """Filtra las filas por texto en cualquier columna."""
         if not text:
-            self.load(self._rows)
-            return
-        t = text.lower()
-        filtered = [r for r in self._rows
-                    if any(t in str(v).lower() for v in r.values())]
-        self.load(filtered)
+            self._rows = list(self._all_rows)
+        else:
+            t = text.lower()
+            self._rows = [r for r in self._all_rows
+                          if any(t in str(v).lower() for v in r.values())]
+        self._selected_idx = None
+        self._render()
